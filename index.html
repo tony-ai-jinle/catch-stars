@@ -91,6 +91,64 @@
       border-radius: 5px;
       cursor: pointer;              /* Shows a hand when you hover */
     }
+
+    /*
+      Instructions panel - helps the player know what to do.
+    */
+    #instructions {
+      position: absolute;
+      bottom: 20px;
+      color: #aaa;
+      font-size: 14px;
+      text-align: center;
+      width: 100%;
+    }
+
+    /*
+      The start screen that shows before the game begins.
+    */
+    #start-screen {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: white;
+      font-size: 20px;
+      text-align: center;
+      background: rgba(0, 0, 0, 0.85);
+      padding: 30px 40px;
+      border-radius: 15px;
+      border: 2px solid #ffd700;
+    }
+
+    #start-screen h1 {
+      color: #ffd700;
+      margin-top: 0;
+      font-size: 32px;
+    }
+
+    #start-screen .controls {
+      background: #16213e;
+      padding: 15px;
+      border-radius: 8px;
+      margin: 15px 0;
+    }
+
+    #start-btn {
+      margin-top: 15px;
+      padding: 12px 30px;
+      font-size: 20px;
+      background: #ffd700;
+      color: #1a1a2e;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    #start-btn:hover {
+      background: #ffed4a;
+    }
   </style>
 </head>
 
@@ -105,12 +163,31 @@
   <!-- This is our game canvas - the "paper" we draw on -->
   <canvas id="gameCanvas" width="400" height="600"></canvas>
 
+  <!-- ============================================ -->
+  <!-- START SCREEN - Shows before the game begins -->
+  <!-- ============================================ -->
+  <div id="start-screen">
+    <h1>⭐ Catch the Stars! ⭐</h1>
+    <p>Move the basket to catch falling stars!</p>
+    <div class="controls">
+      <p>🎮 <strong>Controls:</strong></p>
+      <p>← Arrow Left = Move Left</p>
+      <p>→ Arrow Right = Move Right</p>
+    </div>
+    <p>❤️ You have 3 lives</p>
+    <p>⭐ Each star = 10 points</p>
+    <button id="start-btn" onclick="startGame()">▶ Start Game!</button>
+  </div>
+
   <!-- This shows when the game is over -->
   <div id="game-over">
     <p>Game Over! 💫</p>
     <p id="final-score">Your Score: 0</p>
     <button id="play-again" onclick="restartGame()">Play Again</button>
   </div>
+
+  <!-- Instructions shown at the bottom during gameplay -->
+  <div id="instructions">Use ← → arrow keys to move the basket</div>
 
   <!-- ============================================ -->
   <!-- SECTION 3: JavaScript (How things BEHAVE)   -->
@@ -140,8 +217,9 @@
 
     var score = 0;              // The player's score (starts at 0)
     var lives = 3;              // How many lives the player has
-    var gameRunning = true;     // Is the game currently being played? (true = yes)
+    var gameRunning = false;    // Is the game currently being played? (starts as NO - wait for player to click Start)
     var starSpeed = 2;          // How fast stars fall (pixels per frame)
+    var gameStarted = false;    // Has the player clicked "Start" yet?
 
     // --- THE BASKET (the player's character) ---
     // The basket is a rectangle at the bottom that the player moves.
@@ -349,12 +427,31 @@
     }
 
     // ==================================================
-    // PART 6: ENDING AND RESTARTING THE GAME
+    // PART 6: STARTING, ENDING, AND RESTARTING THE GAME
     // ==================================================
+
+    // This function runs when the player clicks "Start Game!"
+    function startGame() {
+      // Hide the start screen
+      document.getElementById("start-screen").style.display = "none";
+
+      // Show the instructions at the bottom
+      document.getElementById("instructions").style.display = "block";
+
+      // Mark the game as started and running
+      gameStarted = true;
+      gameRunning = true;
+
+      // Start the game loop!
+      gameLoop();
+    }
 
     // This function runs when the player loses all lives.
     function endGame() {
       gameRunning = false;  // Stop the game loop
+
+      // Hide the instructions
+      document.getElementById("instructions").style.display = "none";
 
       // Show the "Game Over" message
       document.getElementById("game-over").style.display = "block";
@@ -376,6 +473,9 @@
       // Hide the game over message
       document.getElementById("game-over").style.display = "none";
       document.getElementById("score-display").textContent = "Score: 0";
+
+      // Show instructions again
+      document.getElementById("instructions").style.display = "block";
 
       // Start the game loop again!
       gameLoop();
@@ -409,13 +509,15 @@
     });
 
     // ==================================================
-    // PART 8: START THE GAME!
+    // PART 8: WAIT FOR THE PLAYER TO CLICK "START"
     // ==================================================
 
-    // This single line starts everything!
-    // It calls our gameLoop function for the first time,
-    // which then keeps calling itself forever (until the game ends).
-    gameLoop();
+    // We DON'T start the game automatically anymore.
+    // Instead, we wait for the player to click the "Start Game!" button.
+    // When they click it, the startGame() function (above) will be called,
+    // which then starts the gameLoop.
+    //
+    // (This is better because it gives the player time to read the instructions!)
 
     // ==================================================
     // 🎉 CONGRATULATIONS! You just read a complete game!
