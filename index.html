@@ -2,78 +2,168 @@
 <html>
 <head>
   <title>Pop the Bubbles!</title>
+  
+  <!-- ============================================ -->
+  <!-- CSS: How things LOOK                         -->
+  <!-- ============================================ -->
   <style>
+    /* 
+      The "body" is the entire page.
+      We're setting up the background and centering everything.
+    */
     body {
-      margin: 0;
-      background: #2c3e50;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
-      font-family: Arial;
+      margin: 0;                    /* Remove extra space around edges */
+      background: #2c3e50;          /* Dark blue-gray background */
+      display: flex;                /* Use flexbox layout (centers things easily) */
+      flex-direction: column;       /* Stack items vertically */
+      align-items: center;          /* Center horizontally */
+      justify-content: center;      /* Center vertically */
+      height: 100vh;                /* Full height of the screen */
+      font-family: Arial;           /* Use Arial font */
     }
     
+    /* 
+      The score display at the top.
+    */
     #score {
-      color: white;
-      font-size: 30px;
-      margin-bottom: 20px;
+      color: white;                 /* White text */
+      font-size: 30px;              /* Large text */
+      margin-bottom: 20px;          /* Space below the score */
     }
     
+    /* 
+      The game area - where bubbles appear.
+      This is a 400x400 pixel box with a border.
+    */
     #game {
-      width: 400px;
-      height: 400px;
-      background: #34495e;
-      border: 3px solid #ecf0f1;
-      position: relative;
-      cursor: pointer;
+      width: 400px;                 /* 400 pixels wide */
+      height: 400px;                /* 400 pixels tall */
+      background: #34495e;          /* Slightly lighter blue-gray */
+      border: 3px solid #ecf0f1;    /* Light gray border */
+      position: relative;           /* Needed so bubbles can be positioned inside */
+      cursor: pointer;              /* Show a pointer when hovering */
     }
     
+    /* 
+      Each bubble is a colored circle.
+    */
     .bubble {
-      width: 60px;
-      height: 60px;
-      border-radius: 50%;
-      position: absolute;
-      animation: pop 0.3s;
+      width: 60px;                  /* 60 pixels wide */
+      height: 60px;                 /* 60 pixels tall (same as width = circle) */
+      border-radius: 50%;           /* Makes it a perfect circle */
+      position: absolute;           /* Allows precise positioning */
+      animation: pop 0.3s;          /* Play the "pop" animation when created */
     }
     
+    /* 
+      The "pop" animation - bubbles grow from 0 to full size.
+    */
     @keyframes pop {
-      from { transform: scale(0); }
-      to { transform: scale(1); }
+      from { transform: scale(0); }  /* Start at 0% size */
+      to { transform: scale(1); }    /* End at 100% size */
+    }
+    
+    /* 
+      The game over screen that appears when time runs out.
+    */
+    #game-over {
+      position: absolute;           /* Overlay on top of everything */
+      top: 50%;                     /* Center vertically */
+      left: 50%;                    /* Center horizontally */
+      transform: translate(-50%, -50%); /* Perfectly centered */
+      background: rgba(0, 0, 0, 0.9);   /* Semi-transparent black */
+      color: white;                 /* White text */
+      padding: 30px 40px;           /* Space inside the box */
+      border-radius: 10px;          /* Rounded corners */
+      text-align: center;           /* Center the text */
+      display: none;                /* Hidden at first */
+    }
+    
+    #game-over h2 {
+      margin-top: 0;                /* Remove extra space at top */
+      font-size: 32px;              /* Large heading */
+    }
+    
+    /* 
+      The "Play Again" button.
+    */
+    #restart-btn {
+      margin-top: 20px;             /* Space above the button */
+      padding: 12px 30px;           /* Space inside the button */
+      font-size: 18px;              /* Large text */
+      background: #27ae60;          /* Green background */
+      color: white;                 /* White text */
+      border: none;                 /* No border */
+      border-radius: 5px;           /* Slightly rounded corners */
+      cursor: pointer;              /* Show a hand when hovering */
+    }
+    
+    #restart-btn:hover {
+      background: #2ecc71;          /* Lighter green when hovering */
     }
   </style>
 </head>
+
 <body>
+  <!-- ============================================ -->
+  <!-- HTML: What things ARE                        -->
+  <!-- ============================================ -->
+  
+  <!-- Shows the player's score -->
   <div id="score">Score: 0</div>
+  
+  <!-- The game area where bubbles appear -->
   <div id="game"></div>
   
+  <!-- Shows when the game is over -->
+  <div id="game-over">
+    <h2>Time's Up! 🎉</h2>
+    <p id="final-score">Your Score: 0</p>
+    <button id="restart-btn" onclick="restartGame()">Play Again</button>
+  </div>
+  
+  <!-- ============================================ -->
+  <!-- JavaScript: How things BEHAVE                -->
+  <!-- ============================================ -->
   <script>
+    // ============================================
     // VARIABLES - Store game information
-    let score = 0;
-    let gameArea = document.getElementById('game');
+    // ============================================
     
+    let score = 0;                              // The player's score (starts at 0)
+    let timeLeft = 30;                          // How many seconds are left (30 seconds)
+    let gameRunning = true;                     // Is the game still playing? (true = yes)
+    let gameArea = document.getElementById('game');  // The game box element
+    let timerInterval;                          // Will hold our countdown timer
+    
+    // ============================================
     // FUNCTION - Create a new bubble
+    // ============================================
+    
     function createBubble() {
-      // Create a new bubble element
+      // Only create bubbles if the game is still running
+      if (!gameRunning) return;
+      
+      // Create a new bubble element (a div with class "bubble")
       let bubble = document.createElement('div');
       bubble.className = 'bubble';
       
-      // Random position (0 to 340 pixels)
+      // Random position (0 to 340 pixels, so bubble stays inside the 400x400 area)
       let x = Math.random() * 340;
       let y = Math.random() * 340;
       bubble.style.left = x + 'px';
       bubble.style.top = y + 'px';
       
-      // Random color
+      // Random color from our list of colors
       let colors = ['#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6'];
       let randomColor = colors[Math.floor(Math.random() * colors.length)];
       bubble.style.background = randomColor;
       
       // When clicked, remove bubble and add points
       bubble.onclick = function() {
-        score = score + 10;
+        score = score + 10;                     // Add 10 points
         document.getElementById('score').textContent = 'Score: ' + score;
-        bubble.remove();
+        bubble.remove();                        // Remove the bubble from the screen
       };
       
       // Add bubble to game area
@@ -81,14 +171,85 @@
       
       // Remove bubble after 2 seconds if not clicked
       setTimeout(function() {
-        if (bubble.parentElement) {
+        if (bubble.parentElement) {             // Check if bubble still exists
           bubble.remove();
         }
       }, 2000);
     }
     
-    // LOOP - Create a new bubble every second
-    setInterval(createBubble, 1000);
+    // ============================================
+    // FUNCTION - Countdown timer
+    // ============================================
+    
+    function updateTimer() {
+      timeLeft = timeLeft - 1;                  // Subtract 1 second
+      
+      // Update the score display to show time remaining
+      document.getElementById('score').textContent = 'Score: ' + score + ' | Time: ' + timeLeft + 's';
+      
+      // Check if time is up
+      if (timeLeft <= 0) {
+        endGame();
+      }
+    }
+    
+    // ============================================
+    // FUNCTION - End the game
+    // ============================================
+    
+    function endGame() {
+      gameRunning = false;                      // Stop the game
+      
+      // Stop the timers
+      clearInterval(timerInterval);             // Stop the countdown
+      clearInterval(bubbleInterval);            // Stop creating new bubbles
+      
+      // Remove all remaining bubbles
+      let bubbles = document.querySelectorAll('.bubble');
+      bubbles.forEach(function(bubble) {
+        bubble.remove();
+      });
+      
+      // Show the game over screen
+      document.getElementById('game-over').style.display = 'block';
+      document.getElementById('final-score').textContent = 'Your Score: ' + score;
+    }
+    
+    // ============================================
+    // FUNCTION - Restart the game
+    // ============================================
+    
+    function restartGame() {
+      // Reset all variables
+      score = 0;
+      timeLeft = 30;
+      gameRunning = true;
+      
+      // Reset the display
+      document.getElementById('score').textContent = 'Score: 0 | Time: 30s';
+      document.getElementById('game-over').style.display = 'none';
+      
+      // Start the timers again
+      startGame();
+    }
+    
+    // ============================================
+    // FUNCTION - Start the game
+    // ============================================
+    
+    function startGame() {
+      // Create a new bubble every second
+      bubbleInterval = setInterval(createBubble, 1000);
+      
+      // Start the countdown timer (runs every 1 second)
+      timerInterval = setInterval(updateTimer, 1000);
+    }
+    
+    // ============================================
+    // START THE GAME!
+    // ============================================
+    
+    startGame();
   </script>
 </body>
 </html>
