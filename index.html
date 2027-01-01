@@ -1,97 +1,452 @@
-<!doctype html>
-<html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>coder-app-name</title>
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-    />
-    <style>
-      /* 内联样式确保主题色立即生效，避免闪烁 */
-      html,
-      body {
-        margin: 0;
-        padding: 0;
-        width: 100%;
-        height: 100%;
-      }
-      html.light,
-      html.light body {
-        background-color: #ffffff !important;
-        color: #000000;
-      }
-      html.dark,
-      html.dark body {
-        background-color: #1a1a1a !important;
-        color: #ffffff;
-      }
-    </style>
-    <script>
-      // 在 React 加载前立即设置主题，避免闪烁
-      (function () {
-        const isInIframe = window.self !== window.top;
+<!DOCTYPE html>
+<html>
+<!--
+==========================================================
+  🎮 YOUR FIRST GAME: "CATCH THE STARS!" 🌟
+==========================================================
 
-        function applyThemeToDOM(theme) {
-          document.documentElement.classList.remove("light", "dark");
-          document.documentElement.classList.add(theme);
-          document.documentElement.setAttribute("data-theme", theme);
-        }
+  Welcome! This file is a complete game that runs in your
+  web browser. You don't need to install anything special.
+  Just open this file in Chrome, Firefox, or any browser.
 
-        if (isInIframe) {
-          // 监听父窗口主动推送的主题消息
-          window.addEventListener("message", function (event) {
-            if (event.data && typeof event.data.theme === "string") {
-              const theme = event.data.theme;
-              if (theme === "light" || theme === "dark") {
-                applyThemeToDOM(theme);
-              }
-            }
-          });
-        } else {
-          // 非 iframe 环境，使用默认 light 主题
-          applyThemeToDOM("light");
-        }
-      })();
-    </script>
-      <script>
-      (function () {
-        if (window.self === window.top) return;
-        var reported = {};
-        window.addEventListener("error", function (event) {
-          // 资源加载失败的 error 事件没有 message，此处仅上报 JS 运行时错误
-          if (!event || !event.message) return;
-          var key =
-            event.message + "|" + (event.filename || "") + "|" + (event.lineno || 0);
-          if (reported[key]) return; // 相同错误只上报一次，避免渲染循环刷屏
-          reported[key] = true;
-          try {
-            window.parent.postMessage(
-              {
-                type: "sandbox-runtime-error",
-                payload: {
-                  message: String(event.message).slice(0, 500),
-                  filename: event.filename || "",
-                  lineno: event.lineno || 0,
-                  colno: event.colno || 0,
-                  stack:
-                    event.error && event.error.stack
-                      ? String(event.error.stack).slice(0, 2000)
-                      : ""
-                }
-              },
-              "*"
-            );
-          } catch (e) {
-            /* 上报失败不影响页面运行 */
+  Below, you'll find THREE sections:
+    1. HTML  - The "skeleton" (what things ARE)
+    2. CSS   - The "clothing" (how things LOOK)
+    3. JavaScript - The "brain" (how things BEHAVE)
+
+  Every single line is explained in plain English.
+  Let's go! 🚀
+==========================================================
+-->
+
+<head>
+  <!-- This tells the browser how to read our file -->
+  <meta charset="UTF-8">
+  <title>Catch the Stars! 🌟</title>
+
+  <!-- ============================================ -->
+  <!-- SECTION 1: CSS (How things LOOK)            -->
+  <!-- ============================================ -->
+  <style>
+    /* 
+      The "body" is the entire page.
+      We're setting up the background and removing extra space.
+    */
+    body {
+      margin: 0;                    /* Remove extra space around edges */
+      background: #1a1a2e;          /* Dark blue background (like night sky) */
+      display: flex;                /* Centers our game on screen */
+      justify-content: center;      /* Centers horizontally */
+      align-items: center;          /* Centers vertically */
+      height: 100vh;                /* Full height of the screen */
+      font-family: Arial, sans-serif; /* A nice, readable font */
+      overflow: hidden;             /* Don't show scrollbars */
+    }
+
+    /*
+      The "canvas" is our game area - like a blank piece of paper
+      where we draw everything. It's 400 pixels wide and 600 tall.
+    */
+    canvas {
+      border: 3px solid #e94560;    /* A colorful border around the game */
+      border-radius: 10px;          /* Rounded corners (looks nicer) */
+      background: #16213e;          /* Slightly different blue for the game area */
+    }
+
+    /*
+      The score display at the top of the screen.
+    */
+    #score-display {
+      position: absolute;           /* Places it on top of other things */
+      top: 20px;                    /* 20 pixels from the top */
+      color: #ffd700;               /* Gold color */
+      font-size: 24px;              /* Big text */
+      font-weight: bold;            /* Thick/bold letters */
+    }
+
+    /*
+      The message that shows when the game is over.
+    */
+    #game-over {
+      position: absolute;
+      top: 50%;                     /* Middle of the screen */
+      left: 50%;                    /* Middle of the screen */
+      transform: translate(-50%, -50%); /* Perfectly centered */
+      color: white;
+      font-size: 28px;
+      text-align: center;           /* Center the text */
+      display: none;                /* Hidden at first (we show it later) */
+    }
+
+    /*
+      The "Play Again" button styling.
+    */
+    #play-again {
+      margin-top: 15px;
+      padding: 10px 25px;
+      font-size: 18px;
+      background: #e94560;          /* Pinkish-red button */
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;              /* Shows a hand when you hover */
+    }
+  </style>
+</head>
+
+<body>
+  <!-- ============================================ -->
+  <!-- SECTION 2: HTML (What things ARE)           -->
+  <!-- ============================================ -->
+
+  <!-- This shows the player's score -->
+  <div id="score-display">Score: 0</div>
+
+  <!-- This is our game canvas - the "paper" we draw on -->
+  <canvas id="gameCanvas" width="400" height="600"></canvas>
+
+  <!-- This shows when the game is over -->
+  <div id="game-over">
+    <p>Game Over! 💫</p>
+    <p id="final-score">Your Score: 0</p>
+    <button id="play-again" onclick="restartGame()">Play Again</button>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- SECTION 3: JavaScript (How things BEHAVE)   -->
+  <!-- ============================================ -->
+  <script>
+    // ==================================================
+    // PART 1: SETTING UP THE GAME
+    // ==================================================
+
+    // First, we need to get our "canvas" - the blank paper we draw on.
+    // Think of it like getting a piece of paper and some colored pencils.
+    //
+    // "document.getElementById" is like saying:
+    //   "Hey browser! Find the thing with id='gameCanvas' for me."
+    var canvas = document.getElementById("gameCanvas");
+
+    // "getContext('2d')" gives us our drawing tools.
+    // The '2d' means we're drawing in 2 dimensions (flat, like paper).
+    var ctx = canvas.getContext("2d");
+
+    // ==================================================
+    // PART 2: CREATING OUR GAME VARIABLES
+    // ==================================================
+
+    // A "variable" is like a labeled box where we store information.
+    // We can change what's inside the box whenever we want.
+
+    var score = 0;              // The player's score (starts at 0)
+    var lives = 3;              // How many lives the player has
+    var gameRunning = true;     // Is the game currently being played? (true = yes)
+    var starSpeed = 2;          // How fast stars fall (pixels per frame)
+
+    // --- THE BASKET (the player's character) ---
+    // The basket is a rectangle at the bottom that the player moves.
+    // We store its position and size in a "variable" (our labeled box).
+    var basket = {
+      x: 175,          // Horizontal position (from left edge)
+      y: 550,          // Vertical position (from top edge)
+      width: 60,       // How wide the basket is
+      height: 20,      // How tall the basket is
+      speed: 5         // How fast it moves left/right
+    };
+
+    // --- THE STARS (things to catch) ---
+    // We'll have multiple stars falling at once, so we use an "array" (a list).
+    // Think of an array like a shopping list - it holds multiple items.
+    var stars = [];
+
+    // --- TRACKING KEY PRESSES ---
+    // We need to know which keys the player is pressing.
+    // These are like light switches: true = pressed, false = not pressed.
+    var leftPressed = false;
+    var rightPressed = false;
+
+    // ==================================================
+    // PART 3: CREATING A NEW STAR
+    // ==================================================
+
+    // A "function" is like a recipe. We write it once, then use it
+    // whenever we need it. This function creates a new falling star.
+    function createStar() {
+      // "Math.random()" gives us a random number between 0 and 1.
+      // We use it to make stars appear at random positions and speeds.
+      var star = {
+        x: Math.random() * 370 + 15,    // Random horizontal position
+        y: -20,                           // Start above the screen (so it falls in)
+        size: 15,                         // How big the star is
+        speed: starSpeed + Math.random()  // Speed with a little randomness
+      };
+
+      // Add this new star to our list of stars
+      stars.push(star);
+    }
+
+    // ==================================================
+    // PART 4: DRAWING THINGS ON SCREEN
+    // ==================================================
+
+    // This function draws the basket on the canvas.
+    function drawBasket() {
+      // Set the color for our basket
+      ctx.fillStyle = "#e94560";  // A nice pinkish-red
+
+      // Draw a filled rectangle (our basket)
+      // Parameters: x position, y position, width, height
+      ctx.fillRect(basket.x, basket.y, basket.width, basket.height);
+
+      // Draw a little handle on top of the basket
+      ctx.fillStyle = "#ffd700";  // Gold color
+      ctx.fillRect(basket.x + 20, basket.y - 8, 20, 8);
+    }
+
+    // This function draws a star shape at a given position.
+    function drawStar(x, y, size) {
+      // We'll use a simple yellow circle to represent a star
+      // (Real star shapes are complex - we keep it simple!)
+      ctx.beginPath();
+
+      // Draw a 5-pointed star shape
+      ctx.moveTo(x, y - size);
+      for (var i = 0; i < 5; i++) {
+        // This math creates the star points
+        var angle = (i * 4 * Math.PI) / 5 - Math.PI / 2;
+        var pointX = x + Math.cos(angle) * size;
+        var pointY = y + Math.sin(angle) * size;
+        ctx.lineTo(pointX, pointY);
+      }
+      ctx.closePath();
+
+      // Fill the star with a golden color
+      ctx.fillStyle = "#ffd700";
+      ctx.fill();
+
+      // Add a glow effect
+      ctx.shadowColor = "#ffd700";
+      ctx.shadowBlur = 10;
+      ctx.fill();
+      ctx.shadowBlur = 0; // Turn off the glow for other drawings
+    }
+
+    // This function draws the score and lives on the canvas.
+    function drawScoreAndLives() {
+      ctx.fillStyle = "#ffd700";   // Gold text
+      ctx.font = "20px Arial";     // Font size and type
+      ctx.fillText("Score: " + score, 10, 30);  // Show score
+
+      // Draw hearts for lives
+      ctx.fillStyle = "#e94560";   // Red hearts
+      ctx.font = "20px Arial";
+      var heartsText = "";
+      for (var i = 0; i < lives; i++) {
+        heartsText += "❤️ ";
+      }
+      ctx.fillText(heartsText, 10, 580);
+    }
+
+    // ==================================================
+    // PART 5: THE GAME LOOP (The Heart of the Game!)
+    // ==================================================
+
+    // This is the MOST IMPORTANT function. It runs over and over
+    // (about 60 times per second!) to:
+    //   1. Clear the screen
+    //   2. Update positions
+    //   3. Draw everything
+    //   4. Check for collisions
+    //
+    // Think of it like a flipbook - each "frame" is slightly different,
+    // and when you flip through fast, it looks like animation!
+
+    function gameLoop() {
+      // Only run if the game is still going
+      if (!gameRunning) return;
+
+      // --- STEP 1: Clear the entire canvas ---
+      // We erase everything and redraw from scratch each frame.
+      // (This is how all games work - they redraw everything 60 times/second!)
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // --- STEP 2: Move the basket based on key presses ---
+      if (leftPressed && basket.x > 0) {
+        // If left arrow is pressed AND basket isn't at the left edge
+        basket.x -= basket.speed;  // Move basket left
+      }
+      if (rightPressed && basket.x < canvas.width - basket.width) {
+        // If right arrow is pressed AND basket isn't at the right edge
+        basket.x += basket.speed;  // Move basket right
+      }
+
+      // --- STEP 3: Maybe create a new star ---
+      // Math.random() < 0.02 means "2% chance each frame"
+      // Since we run 60 times/second, a new star appears about every second
+      if (Math.random() < 0.02) {
+        createStar();
+      }
+
+      // --- STEP 4: Update and draw each star ---
+      // We use a special trick: loop backwards through the list.
+      // This is because we might remove stars from the list,
+      // and removing items while going forward can skip some.
+      for (var i = stars.length - 1; i >= 0; i--) {
+        var star = stars[i];  // Get the current star
+
+        // Make the star fall
+        star.y += star.speed;
+
+        // Draw the star
+        drawStar(star.x, star.y, star.size);
+
+        // --- CHECK: Did the star hit the basket? ---
+        // This is called "collision detection" - checking if two things overlap.
+        // We check if the star's position is inside the basket's area.
+        if (star.y + star.size > basket.y &&
+            star.y - star.size < basket.y + basket.height &&
+            star.x > basket.x &&
+            star.x < basket.x + basket.width) {
+
+          // The star was caught! 🎉
+          score += 10;  // Add 10 points
+
+          // Make the game a tiny bit harder
+          if (score % 50 === 0) {  // Every 50 points...
+            starSpeed += 0.5;      // ...stars fall a bit faster
           }
-        });
-      })();
-    </script>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+
+          // Update the score display on the page
+          document.getElementById("score-display").textContent = "Score: " + score;
+
+          // Remove this star from the list (it was caught!)
+          stars.splice(i, 1);
+          continue;  // Skip to the next star
+        }
+
+        // --- CHECK: Did the star fall past the bottom? ---
+        if (star.y > canvas.height) {
+          // The star was missed! 😢
+          stars.splice(i, 1);  // Remove it
+          lives -= 1;          // Lose a life
+
+          // Check if game is over
+          if (lives <= 0) {
+            endGame();
+          }
+        }
+      }
+
+      // --- STEP 5: Draw the basket and score ---
+      drawBasket();
+      drawScoreAndLives();
+
+      // --- STEP 6: Do it all again! ---
+      // "requestAnimationFrame" tells the browser:
+      // "Hey, call this function again when you're ready for the next frame."
+      // This creates the smooth animation loop.
+      requestAnimationFrame(gameLoop);
+    }
+
+    // ==================================================
+    // PART 6: ENDING AND RESTARTING THE GAME
+    // ==================================================
+
+    // This function runs when the player loses all lives.
+    function endGame() {
+      gameRunning = false;  // Stop the game loop
+
+      // Show the "Game Over" message
+      document.getElementById("game-over").style.display = "block";
+      document.getElementById("final-score").textContent = "Your Score: " + score;
+    }
+
+    // This function restarts the game when the player clicks "Play Again"
+    function restartGame() {
+      // Reset everything back to starting values
+      score = 0;
+      lives = 3;
+      starSpeed = 2;
+      stars = [];  // Empty the star list
+      gameRunning = true;
+
+      // Reset basket position
+      basket.x = 175;
+
+      // Hide the game over message
+      document.getElementById("game-over").style.display = "none";
+      document.getElementById("score-display").textContent = "Score: 0";
+
+      // Start the game loop again!
+      gameLoop();
+    }
+
+    // ==================================================
+    // PART 7: LISTENING FOR KEY PRESSES
+    // ==================================================
+
+    // When the player presses a key, we need to know about it!
+    // These are called "event listeners" - they "listen" for things to happen.
+
+    // When a key is pressed DOWN:
+    document.addEventListener("keydown", function(event) {
+      if (event.key === "ArrowLeft") {
+        leftPressed = true;   // Turn on the "moving left" flag
+      }
+      if (event.key === "ArrowRight") {
+        rightPressed = true;  // Turn on the "moving right" flag
+      }
+    });
+
+    // When a key is released (let go):
+    document.addEventListener("keyup", function(event) {
+      if (event.key === "ArrowLeft") {
+        leftPressed = false;  // Turn off the "moving left" flag
+      }
+      if (event.key === "ArrowRight") {
+        rightPressed = false; // Turn off the "moving right" flag
+      }
+    });
+
+    // ==================================================
+    // PART 8: START THE GAME!
+    // ==================================================
+
+    // This single line starts everything!
+    // It calls our gameLoop function for the first time,
+    // which then keeps calling itself forever (until the game ends).
+    gameLoop();
+
+    // ==================================================
+    // 🎉 CONGRATULATIONS! You just read a complete game!
+    // ==================================================
+    //
+    // Here's what you learned:
+    //
+    //   📦 VARIABLES    - Storing information (score, lives, positions)
+    //   📋 ARRAYS       - Lists of things (our stars)
+    //   📝 FUNCTIONS    - Reusable recipes (createStar, drawBasket)
+    //   🔄 LOOPS        - Doing things repeatedly (gameLoop, for loops)
+    //   🔀 CONDITIONS   - Making decisions (if/else statements)
+    //   🎨 DRAWING      - Putting things on screen (ctx.fillRect, etc.)
+    //   🎹 EVENTS       - Responding to user input (key presses)
+    //   💥 COLLISIONS    - Checking if things touch each other
+    //
+    // These are the FUNDAMENTAL concepts of ALL game programming!
+    //
+    // ==================================================
+    // 🧠 WANT TO TRY MODIFYING THE GAME?
+    // ==================================================
+    //
+    // Try changing these values and see what happens:
+    //
+    //   • basket.speed = 5    → Make it 10 for super speed!
+    //   • starSpeed = 2       → Make it 5 for a harder game!
+    //   • lives = 3           → Change to 1 for extreme challenge!
+    //   • Math.random() < 0.02 → Change to 0.05 for more stars!
+    //   • score += 10         → Change to 25 for bigger points!
+    //
+    // ==================================================
+  </script>
+</body>
 </html>
